@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -106,6 +107,31 @@ func (s *composeService) resolveFileContent(project *types.Project, source types
 			return "", fmt.Errorf("environment variable %q required by %s %q is not set", source.Environment, mountType, source.Name)
 		}
 		return env, nil
+	}
+	// Allow x-copy: true, where we will read content of File
+	// or x-copy: <path>, where we read that path instead.
+	var extFile string
+	var extDoCopy bool
+	success, err := source.Extensions.Get("x-copy", &extDoCopy)
+	if err != nil || !success {
+		// x-copy is not a bool, maybe it's a string?
+		success, err = source.Extensions.Get("x-copy", &extFile)
+		if err == nil && success && extFile != "" {
+			extDoCopy = true
+		}
+	} else if !extDoCopy {
+		// x-copy is false, so we just skip the whole thing
+		return "", nil
+	} else {
+		// x-copy is true
+		extFile = source.File
+	}
+	if extFile != "" {
+		if content, err := os.ReadFile(extFile); err != nil {
+			return "", fmt.Errorf("unable to load file %q: %w", extFile, err)
+		} else {
+			return string(content), nil
+		}
 	}
 	return "", nil
 }
