@@ -1109,6 +1109,13 @@ func buildContainerConfigMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warn("config `uid`, `gid` and `mode` are not supported, they will be ignored")
 		}
 
+		// Don't mount configs with file + x-copy=true
+		if x_copy_raw, ok := definedConfig.Extensions["x-copy"]; ok {
+			if x_copy, _ := x_copy_raw.(bool); x_copy {
+				continue
+			}
+		}
+
 		bindMount, err := buildMount(p, types.ServiceVolumeConfig{
 			Type:     types.VolumeTypeBind,
 			Source:   definedConfig.File,

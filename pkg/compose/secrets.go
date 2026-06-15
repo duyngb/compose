@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -106,6 +107,18 @@ func (s *composeService) resolveFileContent(project *types.Project, source types
 			return "", fmt.Errorf("environment variable %q required by %s %q is not set", source.Environment, mountType, source.Name)
 		}
 		return env, nil
+	}
+	var x_copy bool
+	if x_copy_raw, ok := source.Extensions["x-copy"]; ok {
+		x_copy, _ = x_copy_raw.(bool)
+	}
+	if x_copy {
+		// Load source.Content from file
+		if content, err := os.ReadFile(source.File); err != nil {
+			return "", fmt.Errorf("unable to load file %q: %w", source.File, err)
+		} else {
+			return string(content), nil
+		}
 	}
 	return "", nil
 }
