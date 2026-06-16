@@ -1170,6 +1170,13 @@ func buildContainerSecretMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warnf("secret file %s does not exist", definedSecret.Name)
 		}
 
+		// Don't mount secrets with file + x-copy=true
+		if x_copy_raw, ok := definedSecret.Extensions["x-copy"]; ok {
+			if x_copy, _ := x_copy_raw.(bool); x_copy {
+				continue
+			}
+		}
+
 		mnt, err := buildMount(p, types.ServiceVolumeConfig{
 			Type:     types.VolumeTypeBind,
 			Source:   definedSecret.File,
