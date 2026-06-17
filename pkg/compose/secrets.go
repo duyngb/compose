@@ -108,14 +108,11 @@ func (s *composeService) resolveFileContent(project *types.Project, source types
 		}
 		return env, nil
 	}
-	var x_copy bool
-	if x_copy_raw, ok := source.Extensions["x-copy"]; ok {
-		x_copy, _ = x_copy_raw.(bool)
-	}
-	if x_copy {
-		// Load source.Content from file
-		if content, err := os.ReadFile(source.File); err != nil {
-			return "", fmt.Errorf("unable to load file %q: %w", source.File, err)
+	var extFile string
+	success, err := source.Extensions.Get("x-copy", &extFile)
+	if err == nil && success && extFile != "" {
+		if content, err := os.ReadFile(extFile); err != nil {
+			return "", fmt.Errorf("unable to load file %q: %w", extFile, err)
 		} else {
 			return string(content), nil
 		}

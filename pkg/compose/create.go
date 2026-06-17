@@ -1109,11 +1109,12 @@ func buildContainerConfigMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warn("config `uid`, `gid` and `mode` are not supported, they will be ignored")
 		}
 
-		// Don't mount configs with file + x-copy=true
-		if x_copy_raw, ok := definedConfig.Extensions["x-copy"]; ok {
-			if x_copy, _ := x_copy_raw.(bool); x_copy {
-				continue
-			}
+		// Don't mount configs with x-copy. It's implied the file is valid
+		// and its content has been read successfully up to this point.
+		var extFile string
+		ok, err := definedConfig.Extensions.Get("x-copy", &extFile)
+		if err == nil && ok && extFile != "" {
+			continue
 		}
 
 		bindMount, err := buildMount(p, types.ServiceVolumeConfig{
@@ -1170,11 +1171,12 @@ func buildContainerSecretMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warnf("secret file %s does not exist", definedSecret.Name)
 		}
 
-		// Don't mount secrets with file + x-copy=true
-		if x_copy_raw, ok := definedSecret.Extensions["x-copy"]; ok {
-			if x_copy, _ := x_copy_raw.(bool); x_copy {
-				continue
-			}
+		// Don't mount secrets with x-copy. It's implied the file is valid
+		// and its content has been read successfully up to this point.
+		var extFile string
+		ok, err := definedSecret.Extensions.Get("x-copy", &extFile)
+		if err == nil && ok && extFile != "" {
+			continue
 		}
 
 		mnt, err := buildMount(p, types.ServiceVolumeConfig{
