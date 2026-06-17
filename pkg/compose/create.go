@@ -1109,11 +1109,16 @@ func buildContainerConfigMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warn("config `uid`, `gid` and `mode` are not supported, they will be ignored")
 		}
 
-		// Don't mount configs with x-copy. It's implied the file is valid
+		// Don't mount configs with valid x-copy. It's implied the file is valid
 		// and its content has been read successfully up to this point.
 		var extFile string
 		ok, err := definedConfig.Extensions.Get("x-copy", &extFile)
 		if err == nil && ok && extFile != "" {
+			continue
+		}
+		var extDoCopy bool
+		ok, err = definedConfig.Extensions.Get("x-copy", &extDoCopy)
+		if err == nil && ok && extDoCopy {
 			continue
 		}
 
@@ -1171,11 +1176,16 @@ func buildContainerSecretMounts(p types.Project, s types.ServiceConfig) ([]mount
 			logrus.Warnf("secret file %s does not exist", definedSecret.Name)
 		}
 
-		// Don't mount secrets with x-copy. It's implied the file is valid
+		// Don't mount secrets with validx-copy. It's implied the file is valid
 		// and its content has been read successfully up to this point.
 		var extFile string
 		ok, err := definedSecret.Extensions.Get("x-copy", &extFile)
 		if err == nil && ok && extFile != "" {
+			continue
+		}
+		var extDoCopy bool
+		ok, err = definedSecret.Extensions.Get("x-copy", &extDoCopy)
+		if err == nil && ok && extDoCopy {
 			continue
 		}
 
